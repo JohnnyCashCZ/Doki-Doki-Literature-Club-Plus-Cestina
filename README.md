@@ -7,6 +7,10 @@ Kompletní česká lokalizace pro **Doki Doki Literature Club Plus!** (Steam & E
 > V překladu se proto **určitě najdou chyby, nepřesnosti nebo divné formulace** (např. rody, slovní hříčky v básničkách apod.).  
 > **Budu moc rád, když mi všechny chyby nahlásíte** (přes záložku **Issues** nebo do zpráv) – postupně je budu opravovat! 🙏
 
+> ⚠️ **Důležité upozornění – Problém s Epic Games Launcherem**
+> Dostali jsme informaci, že instalace překladu má s Epic games launcherem chyby!
+> Pokusili jsme se opravit tyto chyby ale bohužel nemáme způsob jak otestovat, zdali se tyto chyby opravili (vlastníme pouze Steam a neofiko verzi hry)
+> Prosíme dejte nám vědět v případě dalších chyb! Děkujeme  
 ---
 
 ## ⚙️ Jak překlad funguje
