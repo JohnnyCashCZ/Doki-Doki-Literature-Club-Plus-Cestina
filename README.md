@@ -1,4 +1,4 @@
-# 🩷 Doki Doki Literature Club Plus! – Čeština (by JohnnyCashCZ)
+# Doki Doki Literature Club Plus! – Čeština (by JohnnyCashCZ)
 
 Kompletní česká lokalizace pro **Doki Doki Literature Club Plus!** (Steam & Epic Games) včetně vlastního grafického instalátoru a upravených českých fontů pro všechny postavy i herní rozhraní.
 
