@@ -1,0 +1,785 @@
+{
+  "fonts": [
+    {
+      "name": "851tegaki_zatsu_normal_0883",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\851tegaki_zatsu_normal_0883.ttf",
+      "fmt": "glyf",
+      "upm": 1024,
+      "cz_present": 30,
+      "cz_missing": "",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "mod_acute",
+        "comb_acute",
+        "caron",
+        "comb_caron",
+        "ring",
+        "comb_ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets2.assets",
+          202,
+          28588168
+        ]
+      ]
+    },
+    {
+      "name": "Chinese_Not_Fangsong",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Chinese_Not_Fangsong.ttf",
+      "fmt": "glyf",
+      "upm": 256,
+      "cz_present": 7,
+      "cz_missing": "ÁČčĎďÉĚÍŇÓŘřŠšŤťÚŮůÝýŽž",
+      "extra_missing": "„–",
+      "accents": [
+        "caron",
+        "degree",
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets2.assets",
+          201,
+          3724408
+        ]
+      ]
+    },
+    {
+      "name": "Flexi_IBM_VGA_False",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Flexi_IBM_VGA_False.ttf",
+      "fmt": "glyf",
+      "upm": 1600,
+      "cz_present": 30,
+      "cz_missing": "",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "caron",
+        "ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          226,
+          263440
+        ]
+      ]
+    },
+    {
+      "name": "HKGrotesk-Medium",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\HKGrotesk-Medium.otf",
+      "fmt": "CFF",
+      "upm": 1000,
+      "cz_present": 30,
+      "cz_missing": "",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "comb_acute",
+        "caron",
+        "comb_caron",
+        "ring",
+        "comb_ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          224,
+          63200
+        ]
+      ]
+    },
+    {
+      "name": "Halogen",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Halogen.ttf",
+      "fmt": "glyf",
+      "upm": 1000,
+      "cz_present": 16,
+      "cz_missing": "ČčĎďĚěŇňŘřŤťŮů",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "caron",
+        "ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          238,
+          61304
+        ]
+      ]
+    },
+    {
+      "name": "Halogen_PoemScreen",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Halogen_PoemScreen.ttf",
+      "fmt": "glyf",
+      "upm": 1000,
+      "cz_present": 16,
+      "cz_missing": "ČčĎďĚěŇňŘřŤťŮů",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "caron",
+        "ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          236,
+          61304
+        ]
+      ]
+    },
+    {
+      "name": "LiberationSans",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\LiberationSans.ttf",
+      "fmt": "glyf",
+      "upm": 2048,
+      "cz_present": 30,
+      "cz_missing": "",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "mod_acute",
+        "comb_acute",
+        "caron",
+        "comb_caron",
+        "ring",
+        "comb_ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "resources.assets",
+          66,
+          350200
+        ]
+      ]
+    },
+    {
+      "name": "ModernDOS8x16",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\ModernDOS8x16.ttf",
+      "fmt": "glyf",
+      "upm": 1600,
+      "cz_present": 30,
+      "cz_missing": "",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "caron",
+        "ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          232,
+          32156
+        ]
+      ]
+    },
+    {
+      "name": "Monika_poems",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Monika_poems.ttf",
+      "fmt": "glyf",
+      "upm": 1000,
+      "cz_present": 0,
+      "cz_missing": "ÁáČčĎďÉéĚěÍíŇňÓóŘřŠšŤťÚúŮůÝýŽž",
+      "extra_missing": "„–—…",
+      "accents": [
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets2.assets",
+          200,
+          5336056
+        ]
+      ]
+    },
+    {
+      "name": "Natsuki_poems",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Natsuki_poems.ttf",
+      "fmt": "glyf",
+      "upm": 1000,
+      "cz_present": 0,
+      "cz_missing": "ÁáČčĎďÉéĚěÍíŇňÓóŘřŠšŤťÚúŮůÝýŽž",
+      "extra_missing": "„–—…",
+      "accents": [
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets2.assets",
+          194,
+          4929052
+        ]
+      ]
+    },
+    {
+      "name": "NotoMono-Regular",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\NotoMono-Regular.ttf",
+      "fmt": "glyf",
+      "upm": 2048,
+      "cz_present": 30,
+      "cz_missing": "",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "comb_acute",
+        "caron",
+        "ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          230,
+          107848
+        ]
+      ]
+    },
+    {
+      "name": "NotoSansCJKjp-Regular",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\NotoSansCJKjp-Regular.otf",
+      "fmt": "CFF",
+      "upm": 1000,
+      "cz_present": 16,
+      "cz_missing": "ČčĎďŘřŠšŤťŮůŽž",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "mod_acute",
+        "caron",
+        "degree",
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          231,
+          16427228
+        ]
+      ]
+    },
+    {
+      "name": "NotoSansCJKkr-Regular",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\NotoSansCJKkr-Regular.otf",
+      "fmt": "CFF",
+      "upm": 1000,
+      "cz_present": 16,
+      "cz_missing": "ČčĎďŘřŠšŤťŮůŽž",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "mod_acute",
+        "caron",
+        "degree",
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          237,
+          16457008
+        ]
+      ]
+    },
+    {
+      "name": "Perfect DOS VGA 437 Win",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Perfect DOS VGA 437 Win.ttf",
+      "fmt": "glyf",
+      "upm": 4096,
+      "cz_present": 6,
+      "cz_missing": "ÁČčĎďĚěÍŇňÓŘřŠšŤťÚŮůÝýŽž",
+      "extra_missing": "„“–—…",
+      "accents": [
+        "degree",
+        "asciicircum",
+        "quotesingle",
+        "grave",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          233,
+          82676
+        ]
+      ]
+    },
+    {
+      "name": "PopRumCute",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\PopRumCute.otf",
+      "fmt": "CFF",
+      "upm": 1000,
+      "cz_present": 20,
+      "cz_missing": "ČčĎďŇňŘřŤť",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "comb_acute",
+        "comb_caron",
+        "comb_ring",
+        "degree",
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          235,
+          2552484
+        ]
+      ]
+    },
+    {
+      "name": "RifficFree-Bold",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\RifficFree-Bold.ttf",
+      "fmt": "glyf",
+      "upm": 1000,
+      "cz_present": 16,
+      "cz_missing": "ČčĎďĚěŇňŘřŤťŮů",
+      "extra_missing": "„“–—",
+      "accents": [
+        "acute",
+        "caron",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          229,
+          98192
+        ]
+      ]
+    },
+    {
+      "name": "RifficFree-Bold-Unity",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\RifficFree-Bold-Unity.ttf",
+      "fmt": "glyf",
+      "upm": 1000,
+      "cz_present": 16,
+      "cz_missing": "ČčĎďĚěŇňŘřŤťŮů",
+      "extra_missing": "„“–—",
+      "accents": [
+        "acute",
+        "caron",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          228,
+          64656
+        ]
+      ]
+    },
+    {
+      "name": "RiiTN_R",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\RiiTN_R.otf",
+      "fmt": "CFF",
+      "upm": 1000,
+      "cz_present": 16,
+      "cz_missing": "ČčĎďĚěŇňŘřŤťŮů",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "comb_acute",
+        "comb_caron",
+        "comb_ring",
+        "degree",
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets2.assets",
+          193,
+          1517056
+        ]
+      ]
+    },
+    {
+      "name": "SIMPLIFIED CHINESE SourceHanSerifTC-Regular",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\SIMPLIFIED CHINESE SourceHanSerifTC-Regular.otf",
+      "fmt": "CFF",
+      "upm": 1000,
+      "cz_present": 16,
+      "cz_missing": "ČčĎďŘřŠšŤťŮůŽž",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "mod_acute",
+        "caron",
+        "degree",
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets2.assets",
+          198,
+          23614732
+        ]
+      ]
+    },
+    {
+      "name": "Sayori_poems",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Sayori_poems.ttf",
+      "fmt": "glyf",
+      "upm": 1000,
+      "cz_present": 0,
+      "cz_missing": "ÁáČčĎďÉéĚěÍíŇňÓóŘřŠšŤťÚúŮůÝýŽž",
+      "extra_missing": "„–—…",
+      "accents": [
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets2.assets",
+          195,
+          4862504
+        ]
+      ]
+    },
+    {
+      "name": "Tinos-Regular",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Tinos-Regular.ttf",
+      "fmt": "glyf",
+      "upm": 2048,
+      "cz_present": 30,
+      "cz_missing": "",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "mod_acute",
+        "comb_acute",
+        "caron",
+        "comb_caron",
+        "ring",
+        "comb_ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          225,
+          454360
+        ]
+      ]
+    },
+    {
+      "name": "Wider",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Wider.otf",
+      "fmt": "CFF",
+      "upm": 1000,
+      "cz_present": 30,
+      "cz_missing": "",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "comb_acute",
+        "caron",
+        "ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          227,
+          37464
+        ]
+      ]
+    },
+    {
+      "name": "Yuri_poems",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\Yuri_poems.ttf",
+      "fmt": "glyf",
+      "upm": 1000,
+      "cz_present": 0,
+      "cz_missing": "ÁáČčĎďÉéĚěÍíŇňÓóŘřŠšŤťÚúŮůÝýŽž",
+      "extra_missing": "„–—…",
+      "accents": [
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets2.assets",
+          199,
+          5453764
+        ]
+      ]
+    },
+    {
+      "name": "YuzuPop A [M] Regular",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\YuzuPop A [M] Regular.ttf",
+      "fmt": "glyf",
+      "upm": 1024,
+      "cz_present": 30,
+      "cz_missing": "",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "caron",
+        "ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets2.assets",
+          196,
+          2285968
+        ]
+      ]
+    },
+    {
+      "name": "neodgm",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\neodgm.ttf",
+      "fmt": "glyf",
+      "upm": 16,
+      "cz_present": 12,
+      "cz_missing": "ČčĎďĚěŇňŘřŠšŤťŮůŽž",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "degree",
+        "asciicircum",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets1.assets",
+          234,
+          661144
+        ]
+      ]
+    },
+    {
+      "name": "syunka2",
+      "path": "E:\\AI agenti\\DDLC preklad\\_fonty_prace\\original\\syunka2.ttf",
+      "fmt": "glyf",
+      "upm": 1024,
+      "cz_present": 30,
+      "cz_missing": "",
+      "extra_missing": "",
+      "accents": [
+        "acute",
+        "caron",
+        "ring",
+        "degree",
+        "asciicircum",
+        "circumflex",
+        "quotesingle",
+        "quoteright",
+        "grave",
+        "dieresis",
+        "comma"
+      ],
+      "has_lower": true,
+      "has_upper": true,
+      "locs": [
+        [
+          "sharedassets2.assets",
+          197,
+          5283376
+        ]
+      ]
+    }
+  ],
+  "tmp_assets": []
+}
