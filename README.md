@@ -17,6 +17,11 @@ Kompletní česká lokalizace pro **Doki Doki Literature Club Plus!** (Steam & E
 - Čeština **nahrazuje německé (`Deutsch`) jazykové rozhraní** hry a přejmenuje ho v nastavení přímo na **`Čeština`**.
 - Původní angličtina zůstává beze změny a instalátor před jakoukoliv úpravou automaticky vytvoří **zálohy originálních souborů (`.bak`)**, takže češtinu můžete kdykoliv jedním kliknutím vrátit do původního stavu.
 
+ℹ️ Beta testování - Oprava Fontů
+Aktuálně pracujeme na opravě fontů.
+Hra by tedy měla používat originální fonty s českou diakritikou.
+Aktuálně hra používá alternativní fonty z důvodu nefunkční gramatiky. Originální fonty máme nejspíše již opravené ale potřebujeme to ještě lehce otestovat a upravit instalátor.
+
 ---
 
 ## 🛡️ Upozornění na Windows Defender / SmartScreen (falešný poplach)
