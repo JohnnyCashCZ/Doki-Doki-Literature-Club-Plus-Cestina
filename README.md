@@ -2,11 +2,6 @@
 
 Kompletní česká lokalizace pro **Doki Doki Literature Club Plus!** (Steam & Epic Games) včetně vlastního grafického instalátoru a upravených českých fontů pro všechny postavy i herní rozhraní.
 
-ℹ️ Beta testování - Oprava Fontů
-Aktuálně pracujeme na opravě fontů.
-Hra by tedy měla používat originální fonty s českou diakritikou.
-Aktuálně hra používá alternativní fonty z důvodu nefunkční gramatiky. Originální fonty máme nejspíše již opravené ale potřebujeme to ještě lehce otestovat a upravit instalátor.
-
 > ⚠️ **Důležité upozornění – AI překlad**  
 > Tento překlad byl vytvořen pomocí **AI** (celkem **16 171 řádků** – hlavní příběh, básničky, minihra, Vedlejší příběhy, menu, e-maily i virtuální plocha).  
 > V překladu se proto **určitě najdou chyby, nepřesnosti nebo divné formulace** (např. rody, slovní hříčky v básničkách apod.).  

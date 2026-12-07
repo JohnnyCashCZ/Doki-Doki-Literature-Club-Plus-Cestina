@@ -22,8 +22,8 @@ import UnityPy
 from UnityPy.helpers.TypeTreeNode import TypeTreeNode
 
 
-APP_TITLE = "Doki Doki Literature Club Plus! – by JohnnyCashCZ v5.4"
-APP_VERSION = "v5.4"
+APP_TITLE = "Doki Doki Literature Club Plus! – by JohnnyCashCZ v5.4.1"
+APP_VERSION = "v5.4.1"
 
 BACKUP_TARGETS = [
     "resources.assets",
@@ -127,6 +127,115 @@ def get_or_create_backup(path):
         return bak
     shutil.copy2(path, bak)
     return bak
+
+
+def _find_backup(path):
+    for ext in (".bak", ".orig.bak"):
+        b = path + ext
+        if os.path.isfile(b):
+            return b
+    return None
+
+
+def _file_differs_from_backup(path):
+    bak = _find_backup(path)
+    if not bak or not os.path.isfile(path):
+        return False
+    try:
+        if os.path.getsize(path) != os.path.getsize(bak):
+            return True
+        with open(path, "rb") as f1, open(bak, "rb") as f2:
+            return f1.read(65536) != f2.read(65536)
+    except OSError:
+        return False
+
+
+def _il2cpp_has_cestina(meta_path):
+    try:
+        with open(meta_path, "rb") as f:
+            data = f.read()
+        if len(data) < 32:
+            return False
+        magic, _ver, sl_off, sl_size, sld_off, sld_size = struct.unpack_from("<IIIIII", data, 0)
+        if magic != 0xFAB11BAF or sl_off + sl_size > len(data) or sld_off + sld_size > len(data):
+            return False
+        n_entries = sl_size // 8
+        for i in range(n_entries):
+            length, data_idx = struct.unpack_from("<II", data, sl_off + i * 8)
+            if length == 7 and data_idx + 7 <= sld_size:
+                if data[sld_off + data_idx:sld_off + data_idx + 7] == b"Cestina":
+                    return True
+    except Exception:
+        pass
+    return False
+
+
+def detect_install_status(game_dir):
+    """
+    Fast, accurate check of all 5 Czech localization components:
+      [1. Texty, 2. Jazyk, 3. GUI, 4. Fonty, 5. Postavy]
+    Works on both Steam (Mono) and Epic Games (IL2CPP).
+    """
+    if not is_valid_game_dir(game_dir):
+        return {"steps": [False] * 5, "count": 0, "installed": False, "partial": False}
+
+    data_dir = os.path.join(game_dir, "Doki Doki Literature Club Plus_Data")
+
+    # 1. Texty (langde-de.cy)
+    lang_p = os.path.join(data_dir, "StreamingAssets", "AssetBundles", "Windows", "langde-de.cy")
+    s1_texty = _file_differs_from_backup(lang_p)
+    if not s1_texty and os.path.isfile(lang_p) and _find_backup(lang_p) is None:
+        # Fallback if installed without .bak: quick check inside langde-de.cy
+        try:
+            with open(lang_p, "rb") as f:
+                raw = bytes(b ^ 0x28 for b in f.read())
+            env = UnityPy.load(raw)
+            for o in env.objects:
+                if o.type.name == "MonoBehaviour":
+                    t = o.read_typetree()
+                    for e in t.get("linesdict", []):
+                        if e.get("label") == "persistent":
+                            vals = e.get("values", [])
+                            if "Nová hra" in vals or "Historie" in vals:
+                                s1_texty = True
+                            break
+        except Exception:
+            pass
+
+    # 2. Jazyk (Steam Mono DDLC.dll 'Čeština' OR Epic IL2CPP global-metadata.dat 'Cestina')
+    s2_jazyk = False
+    dll_p = os.path.join(data_dir, "Managed", "DDLC.dll")
+    meta_p = os.path.join(data_dir, "il2cpp_data", "Metadata", "global-metadata.dat")
+    if os.path.isfile(dll_p):
+        try:
+            with open(dll_p, "rb") as f:
+                s2_jazyk = "Čeština".encode("utf-16-le") in f.read()
+        except OSError:
+            s2_jazyk = False
+    elif os.path.isfile(meta_p):
+        s2_jazyk = _il2cpp_has_cestina(meta_p)
+
+    # 3. GUI (gui.cy)
+    gui_p = os.path.join(data_dir, "StreamingAssets", "AssetBundles", "Windows", "gui.cy")
+    s3_gui = _file_differs_from_backup(gui_p)
+
+    # 4. Fonty (resources.assets + sharedassets1.assets)
+    res_p = os.path.join(data_dir, "resources.assets")
+    sa1_p = os.path.join(data_dir, "sharedassets1.assets")
+    s4_fonty = _file_differs_from_backup(res_p) and _file_differs_from_backup(sa1_p)
+
+    # 5. Postavy (sharedassets2.assets: Natsuki Ammy_Latin + materials)
+    sa2_p = os.path.join(data_dir, "sharedassets2.assets")
+    s5_postavy = _file_differs_from_backup(sa2_p)
+
+    steps = [s1_texty, s2_jazyk, s3_gui, s4_fonty, s5_postavy]
+    cnt = sum(1 for x in steps if x)
+    return {
+        "steps": steps,
+        "count": cnt,
+        "installed": cnt == 5,
+        "partial": 0 < cnt < 5,
+    }
 
 
 def has_any_backup(game_dir):
@@ -881,6 +990,14 @@ class InstallerApp(tk.Tk):
 
     def __init__(self, skip_splash=False):
         super().__init__()
+        # Hide root window IMMEDIATELY before any geometry/widgets so it NEVER flashes before splash!
+        if not skip_splash:
+            self.withdraw()
+            try:
+                self.attributes("-alpha", 0.0)
+            except Exception:
+                pass
+
         self.title(APP_TITLE)
         sw = self.winfo_screenwidth()
         sh = self.winfo_screenheight()
@@ -911,12 +1028,19 @@ class InstallerApp(tk.Tk):
         if skip_splash:
             self._start_main()
         else:
-            self.withdraw()
             self.splash = SplashWindow(self, self._start_main)
 
     def _start_main(self):
         self.deiconify()
+        try:
+            self.attributes("-alpha", 1.0)
+        except Exception:
+            pass
         self.lift()
+        try:
+            self.focus_force()
+        except Exception:
+            pass
         self.bgm.start()
         self.last_frame_t = time.perf_counter()
         self._animate()
@@ -1025,8 +1149,6 @@ class InstallerApp(tk.Tk):
         self._bind_canvas_btn((self.browse_rect, self.browse_txt), "#4E1D5C", "#68297A", self._browse)
 
         self.hint_id = c.create_text(48, 420, anchor="w", text="", fill="#E67BAE", font=("Segoe UI", 9))
-        self._refresh_hint()
-        self.game_dir_var.trace_add("write", lambda *_: self._refresh_hint())
 
         # Chibi Monika + Speech Bubble
         self.monika_x, self.monika_base_y = 112, 502
@@ -1110,6 +1232,10 @@ class InstallerApp(tk.Tk):
         c.create_text(28, 769, anchor="w", text="♥  Doki Doki Literature Club Plus! • by JohnnyCashCZ", fill="#D9AECB", font=("Segoe UI", 9, "bold"))
         c.create_text(892, 769, anchor="e", text=f"{APP_VERSION} • Steam & Epic Games", fill="#B88CB0", font=("Segoe UI", 9))
 
+        # Initial detection & live trace AFTER all widgets (step_pills, progress, status, inst_txt) exist!
+        self._refresh_hint()
+        self.game_dir_var.trace_add("write", lambda *_: self._refresh_hint())
+
     def _bind_canvas_btn(self, items, normal_bg, hover_bg, command, on_enter=None, on_leave=None):
         rect_id = items[0]
         def _enter(e):
@@ -1131,23 +1257,77 @@ class InstallerApp(tk.Tk):
             self.canvas.tag_bind(it, "<Leave>", _leave)
             self.canvas.tag_bind(it, "<Button-1>", _click)
 
+    def _apply_step_flags(self, flags):
+        """Highlight each of the 5 step pills individually based on bool list [s1..s5]."""
+        c = self.canvas
+        for (r_id, t_id, pname), done in zip(self.step_pills, flags):
+            if done:
+                c.itemconfigure(r_id, fill="#1D6648", outline="#55E3A2")
+                c.itemconfigure(t_id, text=f"✓ {pname}", fill="#E5FFF2")
+            else:
+                c.itemconfigure(r_id, fill="#381440", outline="#6E357D")
+                c.itemconfigure(t_id, text=pname, fill="#D5B2CE")
+
     def _refresh_hint(self):
+        if self.busy:
+            return
         gdir = self.game_dir_var.get().strip().strip('"')
+        c = self.canvas
         if is_valid_game_dir(gdir):
             data_dir = os.path.join(gdir, "Doki Doki Literature Club Plus_Data")
-            is_il2cpp = os.path.isfile(os.path.join(data_dir, "il2cpp_data", "Metadata", "global-metadata.dat"))
+            is_il2cpp = os.path.isfile(os.path.join(data_dir, "il2cpp_data", "Metadata", "global-metadata.dat")) and not os.path.isfile(os.path.join(data_dir, "Managed", "DDLC.dll"))
             ver_tag = "Epic Games / IL2CPP" if is_il2cpp else "Steam / Mono"
-            self.canvas.itemconfigure(
-                self.hint_id,
-                text=f"✓ Hra nalezena ({ver_tag}) a připravena k instalaci češtiny (originální fonty + záloha .bak).",
-                fill="#7CE6AD",
-            )
+            st = detect_install_status(gdir)
+            self._apply_step_flags(st["steps"])
+
+            if st["installed"]:
+                c.itemconfigure(
+                    self.hint_id,
+                    text=f"✓ Čeština JE nainstalována ({ver_tag}) – všech 5/5 složek aktivních!",
+                    fill="#55E8A4",
+                )
+                c.itemconfigure(self.status_id, text="✓ Čeština je nainstalována! (Texty, Jazyk, GUI, Fonty, Postavy)", fill="#55E8A4")
+                c.itemconfigure(self.pct_id, text="100%", fill="#55E8A4")
+                fill_w = self.prog_x2 - self.prog_x1 - 4
+                c.coords(self.prog_fill, self.prog_x1 + 2, 624, self.prog_x1 + 2 + fill_w, 632)
+                c.itemconfigure(self.prog_fill, fill="#4CE09C")
+                c.itemconfigure(self.inst_txt, text="♥  Přeinstalovat češtinu")
+            elif st["partial"]:
+                pct = int(round(100.0 * st["count"] / 5.0))
+                c.itemconfigure(
+                    self.hint_id,
+                    text=f"! Částečná instalace češtiny ({ver_tag}, {st['count']}/5) – doporučujeme přeinstalovat.",
+                    fill="#FFD166",
+                )
+                c.itemconfigure(self.status_id, text=f"Částečně nainstalováno ({st['count']}/5 složek) – klikněte na Nainstalovat.", fill="#FFD166")
+                c.itemconfigure(self.pct_id, text=f"{pct}%", fill="#FFD166")
+                fill_w = int((self.prog_x2 - self.prog_x1 - 4) * pct / 100.0)
+                c.coords(self.prog_fill, self.prog_x1 + 2, 624, self.prog_x1 + 2 + fill_w, 632)
+                c.itemconfigure(self.prog_fill, fill="#FFD166")
+                c.itemconfigure(self.inst_txt, text="♥  Nainstalovat češtinu")
+            else:
+                c.itemconfigure(
+                    self.hint_id,
+                    text=f"✓ Hra nalezena ({ver_tag}) – čeština zatím není nainstalována.",
+                    fill="#7CE6AD",
+                )
+                c.itemconfigure(self.status_id, text="Čeština není nainstalována. Připraveno k instalaci.", fill="#FFF0F7")
+                c.itemconfigure(self.pct_id, text="0%", fill="#FF6EA6")
+                c.coords(self.prog_fill, self.prog_x1 + 2, 624, self.prog_x1 + 2, 632)
+                c.itemconfigure(self.prog_fill, fill="#EC246B")
+                c.itemconfigure(self.inst_txt, text="♥  Nainstalovat češtinu")
         else:
-            self.canvas.itemconfigure(
+            self._apply_step_flags([False] * 5)
+            c.itemconfigure(
                 self.hint_id,
                 text="Hra nebyla nalezena automaticky – klikni na 'Procházet...' a vyber složku se hrou.",
                 fill="#E67BAE",
             )
+            c.itemconfigure(self.status_id, text="Připraveno k instalaci.", fill="#FFF0F7")
+            c.itemconfigure(self.pct_id, text="0%", fill="#FF6EA6")
+            c.coords(self.prog_fill, self.prog_x1 + 2, 624, self.prog_x1 + 2, 632)
+            c.itemconfigure(self.prog_fill, fill="#EC246B")
+            c.itemconfigure(self.inst_txt, text="♥  Nainstalovat češtinu")
 
     def _set_initial_tip(self):
         self.log_box.config(state="normal")
@@ -1318,12 +1498,14 @@ class InstallerApp(tk.Tk):
     def _set_progress(self, active_step, total, pct, text):
         def _upd():
             self._update_step_pills(active_step)
-            self.canvas.itemconfigure(self.status_id, text=text)
-            self.canvas.itemconfigure(self.pct_id, text=f"{pct}%")
+            col = "#55E8A4" if pct >= 100 else "#FFF0F7"
+            pct_col = "#55E8A4" if pct >= 100 else "#FF6EA6"
+            self.canvas.itemconfigure(self.status_id, text=text, fill=col)
+            self.canvas.itemconfigure(self.pct_id, text=f"{pct}%", fill=pct_col)
             fill_w = int((self.prog_x2 - self.prog_x1 - 4) * max(0, min(100, pct)) / 100.0)
-            col = "#4CE09C" if pct >= 100 else "#EC246B"
+            bar_col = "#4CE09C" if pct >= 100 else "#EC246B"
             self.canvas.coords(self.prog_fill, self.prog_x1 + 2, 624, self.prog_x1 + 2 + fill_w, 632)
-            self.canvas.itemconfigure(self.prog_fill, fill=col)
+            self.canvas.itemconfigure(self.prog_fill, fill=bar_col)
         self.after(0, _upd)
 
     def _log(self, msg):
@@ -1379,7 +1561,10 @@ class InstallerApp(tk.Tk):
                     f"Instalace selhala:\n{ex}\n\nUjistěte se, že hra právě neběží a složka není jen pro čtení.",
                 ))
             finally:
-                self.after(0, lambda: self._set_busy(False))
+                def _done_ui():
+                    self._set_busy(False)
+                    self._refresh_hint()
+                self.after(0, _done_ui)
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -1408,7 +1593,10 @@ class InstallerApp(tk.Tk):
                 self._set_progress(0, 5, 0, f"Chyba odinstalace: {ex}")
                 self.after(0, lambda: messagebox.showerror("Chyba", f"Odinstalace selhala:\n{ex}"))
             finally:
-                self.after(0, lambda: self._set_busy(False))
+                def _done_ui():
+                    self._set_busy(False)
+                    self._refresh_hint()
+                self.after(0, _done_ui)
 
         threading.Thread(target=worker, daemon=True).start()
 
