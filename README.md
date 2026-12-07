@@ -53,4 +53,4 @@ Spusťte stejný instalátor a klikněte na **↺ Odinstalovat (originál)** –
 Našli jste chybu v překladu, rozbitý text nebo problém s instalátorem?  
 Otevřete prosím nový **Issue** tady na GitHubu (ideálně se screenshotem nebo citací věty) a já to co nejdříve opravím. Díky za pomoc! ♥
 
-**Autor:** JohnnyCashCZ
+**Autoři:** JohnnyCashCZ, Peta10023, bendr251
