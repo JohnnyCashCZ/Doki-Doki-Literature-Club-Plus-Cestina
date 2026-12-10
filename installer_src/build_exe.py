@@ -50,6 +50,10 @@ with gzip.open(keymap_gz, "wt", encoding="utf-8", compresslevel=9) as fo:
     json.dump(keymap, fo, ensure_ascii=False)
 print(f"Built ddlc_cs_keymap.json.gz ({total_keys} exact keys, {os.path.getsize(keymap_gz)/1024:.1f} KB)")
 
+special_pack_path = os.path.join(DATA_DIR, "special_poems_pack.zip")
+assert os.path.isfile(special_pack_path), f"Missing {special_pack_path}"
+print(f"Found special_poems_pack.zip ({os.path.getsize(special_pack_path)/1024:.1f} KB)")
+
 # 3. Write a clean lean PyInstaller .spec file that strips unused PIL codecs, tcl/tk locales, and dead deps
 spec_path = os.path.join(SRC_DIR, "DDLC_Plus_Cestina_Instalator.spec")
 spec_content = f'''# -*- mode: python ; coding: utf-8 -*-
@@ -66,11 +70,16 @@ a = Analysis(
     datas=[
         (r"{pack_path}", "data"),
         (r"{keymap_gz}", "data"),
+        (r"{special_pack_path}", "data"),
         (r"{MEDIA_DIR}", "media"),
     ] + unitypy_datas,
     hiddenimports=[
+        "lz4.block",
         "UnityPy",
         "UnityPy.helpers.TypeTreeNode",
+        "UnityPy.helpers.CompressionHelper",
+        "UnityPy.enums",
+        "UnityPy.streams",
         "UnityPy.classes",
         "PIL._tkinter_finder",
     ],

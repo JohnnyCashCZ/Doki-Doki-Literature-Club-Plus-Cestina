@@ -1,4 +1,5 @@
 import os
+import io
 import re
 import sys
 import gzip
@@ -18,12 +19,25 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageDraw, ImageTk
 
+import lz4.block
 import UnityPy
 from UnityPy.helpers.TypeTreeNode import TypeTreeNode
+from UnityPy.helpers import CompressionHelper
+from UnityPy.enums import CompressionFlags
+from UnityPy.streams import EndianBinaryReader
 
 
-APP_TITLE = "Doki Doki Literature Club Plus! – by JohnnyCashCZ v5.4.1"
-APP_VERSION = "v5.4.1"
+APP_TITLE = "Doki Doki Literature Club Plus! – by JohnnyCashCZ 5.5.1V"
+APP_VERSION = "5.5.1V"
+TRANSLATION_VERSION = "v1.3"
+TRANSLATION_LABELS = {
+    "v1.1": "Neopravené fonty",
+    "v1.2": "Opravené fonty",
+    "v1.3": "Opravené básničky",
+}
+VERSION_META_FILE = "ddlc_cz_version.json"
+
+XOR28_TABLE = bytes(b ^ 0x28 for b in range(256))
 
 BACKUP_TARGETS = [
     "resources.assets",
@@ -33,6 +47,7 @@ BACKUP_TARGETS = [
     os.path.join("il2cpp_data", "Metadata", "global-metadata.dat"),
     os.path.join("StreamingAssets", "AssetBundles", "Windows", "gui.cy"),
     os.path.join("StreamingAssets", "AssetBundles", "Windows", "langde-de.cy"),
+    os.path.join("StreamingAssets", "AssetBundles", "Windows", "poem_special.cy"),
 ]
 
 
@@ -170,14 +185,65 @@ def _il2cpp_has_cestina(meta_path):
     return False
 
 
+def parse_version_tuple(ver_str):
+    """Parse version string like '5.5.1V', 'v5.4.1', '≤ v5.3' into comparable tuple of ints."""
+    nums = [int(x) for x in re.findall(r"\d+", str(ver_str or ""))]
+    while len(nums) < 3:
+        nums.append(0)
+    return tuple(nums[:4])
+
+
+def read_installed_version_meta(data_dir):
+    meta_p = os.path.join(data_dir, VERSION_META_FILE)
+    if not os.path.isfile(meta_p):
+        return None
+    try:
+        with open(meta_p, "r", encoding="utf-8") as f:
+            obj = json.load(f)
+        if isinstance(obj, dict) and (obj.get("translation_version") or obj.get("version")):
+            return obj
+    except Exception:
+        pass
+    return None
+
+
+def write_installed_version_meta(data_dir, translation_ver, installer_ver, platform_str):
+    meta_p = os.path.join(data_dir, VERSION_META_FILE)
+    payload = {
+        "translation_version": translation_ver,
+        "installer_version": installer_ver,
+        "label": TRANSLATION_LABELS.get(translation_ver, ""),
+        "installed_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "platform": platform_str,
+    }
+    try:
+        with open(meta_p, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+    except OSError:
+        pass
+
+
 def detect_install_status(game_dir):
     """
-    Fast, accurate check of all 5 Czech localization components:
+    Fast, accurate check of all 5 Czech localization components + installed translation version:
       [1. Texty, 2. Jazyk, 3. GUI, 4. Fonty, 5. Postavy]
+    Translation versions:
+      v1.1 - Neopravené fonty (bez sharedassets2.assets)
+      v1.2 - Opravené fonty (včetně sharedassets2.assets, bez poem_special.cy)
+      v1.3 - Opravené básničky (včetně poem_special.cy)
     Works on both Steam (Mono) and Epic Games (IL2CPP).
     """
     if not is_valid_game_dir(game_dir):
-        return {"steps": [False] * 5, "count": 0, "installed": False, "partial": False}
+        return {
+            "steps": [False] * 5,
+            "count": 0,
+            "installed": False,
+            "partial": False,
+            "version": None,
+            "version_desc": "",
+            "version_guessed": False,
+            "version_cmp": None,
+        }
 
     data_dir = os.path.join(game_dir, "Doki Doki Literature Club Plus_Data")
 
@@ -188,7 +254,7 @@ def detect_install_status(game_dir):
         # Fallback if installed without .bak: quick check inside langde-de.cy
         try:
             with open(lang_p, "rb") as f:
-                raw = bytes(b ^ 0x28 for b in f.read())
+                raw = f.read().translate(XOR28_TABLE)
             env = UnityPy.load(raw)
             for o in env.objects:
                 if o.type.name == "MonoBehaviour":
@@ -224,17 +290,49 @@ def detect_install_status(game_dir):
     sa1_p = os.path.join(data_dir, "sharedassets1.assets")
     s4_fonty = _file_differs_from_backup(res_p) and _file_differs_from_backup(sa1_p)
 
-    # 5. Postavy (sharedassets2.assets: Natsuki Ammy_Latin + materials)
+    # 5. Postavy (sharedassets2.assets: Natsuki Ammy_Latin + materials + poem_special.cy)
     sa2_p = os.path.join(data_dir, "sharedassets2.assets")
-    s5_postavy = _file_differs_from_backup(sa2_p)
+    ps_p = os.path.join(data_dir, "StreamingAssets", "AssetBundles", "Windows", "poem_special.cy")
+    sa2_changed = _file_differs_from_backup(sa2_p)
+    ps_changed = _file_differs_from_backup(ps_p) if os.path.isfile(ps_p) else True
+    s5_postavy = sa2_changed and ps_changed
 
     steps = [s1_texty, s2_jazyk, s3_gui, s4_fonty, s5_postavy]
     cnt = sum(1 for x in steps if x)
+
+    # Detect installed Czech translation version (v1.1 / v1.2 / v1.3)
+    installed_ver = None
+    ver_desc = ""
+    ver_guessed = False
+    ver_cmp = None
+    if cnt > 0:
+        vmeta = read_installed_version_meta(data_dir)
+        if vmeta and vmeta.get("translation_version"):
+            installed_ver = str(vmeta["translation_version"])
+            ver_desc = str(vmeta.get("label") or TRANSLATION_LABELS.get(installed_ver, ""))
+            ver_guessed = False
+        else:
+            ver_guessed = True
+            if s5_postavy and ps_changed:
+                installed_ver = "v1.3"
+            elif sa2_changed:
+                installed_ver = "v1.2"
+            else:
+                installed_ver = "v1.1"
+            ver_desc = TRANSLATION_LABELS.get(installed_ver, "")
+        cur_t = parse_version_tuple(TRANSLATION_VERSION)
+        inst_t = parse_version_tuple(installed_ver)
+        ver_cmp = -1 if inst_t < cur_t else (1 if inst_t > cur_t else 0)
+
     return {
         "steps": steps,
         "count": cnt,
         "installed": cnt == 5,
         "partial": 0 < cnt < 5,
+        "version": installed_ver,
+        "version_desc": ver_desc,
+        "version_guessed": ver_guessed,
+        "version_cmp": ver_cmp,
     }
 
 
@@ -516,7 +614,7 @@ def patch_lang_bundle_inplace(lang_bak, lang_dst, cs_keymap_gz_path, log_fn):
         cs_keymap = json.load(f)
 
     with open(lang_bak, "rb") as f:
-        raw = bytes(b ^ 0x28 for b in f.read())
+        raw = f.read().translate(XOR28_TABLE)
 
     env = UnityPy.load(raw)
     matched_lines = 0
@@ -541,8 +639,15 @@ def patch_lang_bundle_inplace(lang_bak, lang_dst, cs_keymap_gz_path, log_fn):
                 ks = str(k)
                 if ks in kmap:
                     v = kmap[ks]
-                    if lbl == "persistent" and v in ("Němčina", "Deutsch"):
-                        v = "Čeština"
+                    if lbl == "persistent":
+                        if v in ("Němčina", "Deutsch"):
+                            v = "Čeština"
+                        elif ks == "-384875946":
+                            # Settings window title bar ("Možnosti hry") — Czech only, zero impact on scripts/EN
+                            v = (
+                                f"Možnosti hry  -  <size=85%>Čeština {TRANSLATION_VERSION} "
+                                f"- vytvořil JohnnyCashCZ, bendr251, Peta10023 s pomocí AI Gemini Neon</size>"
+                            )
                     vals[i] = v
                     lbl_hits += 1
             if lbl_hits > 0:
@@ -555,8 +660,88 @@ def patch_lang_bundle_inplace(lang_bak, lang_dst, cs_keymap_gz_path, log_fn):
 
     out_raw = env.file.save(packer="lz4")
     with open(lang_dst, "wb") as f:
-        f.write(bytes(b ^ 0x28 for b in out_raw))
+        f.write(out_raw.translate(XOR28_TABLE))
     log_fn(f"  Přeloženo {matched_lines} řádků ({matched_labels} scén) podle přesných klíčů v langde-de.cy.")
+
+
+def patch_special_poems_bundle(ps_bak, ps_dst, special_pack_path, log_fn):
+    """
+    Patch all 26 _de-de full-res & _th_de-de thumbnail Texture2Ds inside poem_special.cy
+    directly in the CAB .resS stream (zero offset/TypeTree changes, fast LZ4 compression).
+    """
+    imgs_1920 = {}
+    with zipfile.ZipFile(special_pack_path, "r") as zf:
+        for fn in zf.namelist():
+            base = fn.rsplit(".", 1)[0]
+            im = Image.open(io.BytesIO(zf.read(fn))).convert("RGB")
+            if im.size == (1200, 1080):
+                canvas = Image.new("RGB", (1920, 1080), (0, 0, 0))
+                canvas.paste(im, (360, 0))
+                im = canvas
+            imgs_1920[base] = im
+
+    with open(ps_bak, "rb") as f:
+        raw = f.read().translate(XOR28_TABLE)
+    env = UnityPy.load(raw)
+    del raw
+
+    res_keys = [k for k in env.file.files.keys() if k.endswith(".resS")]
+    if not res_keys:
+        raise RuntimeError("V poem_special.cy nebyl nalezen .resS stream.")
+    res_key = res_keys[0]
+    old_res = env.file.files[res_key]
+    old_flags = getattr(old_res, "flags", 0)
+    res_buf = bytearray(old_res.bytes)
+
+    patched = 0
+    for obj in env.objects:
+        if obj.type.name != "Texture2D":
+            continue
+        t = obj.read_typetree()
+        name = t.get("m_Name", "")
+        if not name.endswith("_de-de"):
+            continue
+        src_key = name.replace("_th_de-de", "_de-de")
+        if src_key not in imgs_1920:
+            continue
+        w, h = int(t["m_Width"]), int(t["m_Height"])
+        sd = t.get("m_StreamData", {})
+        off, sz = int(sd.get("offset", 0)), int(sd.get("size", 0))
+        if sz <= 0 or off + sz > len(res_buf):
+            continue
+        src_im = imgs_1920[src_key]
+        if src_im.size != (w, h):
+            src_im = src_im.resize((w, h), Image.LANCZOS)
+        rgb_bytes = src_im.transpose(Image.FLIP_TOP_BOTTOM).tobytes()
+        if len(rgb_bytes) != sz:
+            continue
+        res_buf[off:off + sz] = rgb_bytes
+        patched += 1
+
+    if patched == 0:
+        raise RuntimeError("V poem_special.cy nebyly nalezeny žádné cílové textury _de-de.")
+
+    new_reader = EndianBinaryReader(res_buf)
+    new_reader.flags = old_flags
+    env.file.files[res_key] = new_reader
+
+    # Fast standard LZ4 block compression (~15x faster than LZ4HC level 9, 100% Unity-identical format)
+    orig_lz4 = CompressionHelper.COMPRESSION_MAP.get(CompressionFlags.LZ4HC)
+    try:
+        fast_lz4 = lambda d: lz4.block.compress(d, mode="default", store_size=False)
+        CompressionHelper.COMPRESSION_MAP[CompressionFlags.LZ4HC] = fast_lz4
+        CompressionHelper.COMPRESSION_MAP[CompressionFlags.LZ4] = fast_lz4
+        out_raw = env.file.save(packer="lz4")
+    finally:
+        if orig_lz4 is not None:
+            CompressionHelper.COMPRESSION_MAP[CompressionFlags.LZ4HC] = orig_lz4
+            CompressionHelper.COMPRESSION_MAP[CompressionFlags.LZ4] = orig_lz4
+
+    del res_buf, env
+    with open(ps_dst, "wb") as f:
+        f.write(out_raw.translate(XOR28_TABLE))
+    del out_raw
+    log_fn(f"  [poem_special.cy] Přeloženo {patched} textur (speciální básně, BSOD a dopisy).")
 
 
 def patch_mono_ddlc_dll(dll_bak, dll_dst, log_fn):
@@ -660,6 +845,7 @@ def run_install(game_dir, progress_fn, log_fn):
     data_dir = os.path.join(game_dir, "Doki Doki Literature Club Plus_Data")
     pack_path = resource_path(os.path.join("data", "czech_sdf_pack.zip"))
     cs_gz_path = resource_path(os.path.join("data", "ddlc_cs_keymap.json.gz"))
+    special_pack_path = resource_path(os.path.join("data", "special_poems_pack.zip"))
 
     if not os.path.isfile(pack_path) or not os.path.isfile(cs_gz_path):
         raise FileNotFoundError("Chybí přibalená data instalátoru (czech_sdf_pack.zip / ddlc_cs_keymap.json.gz).")
@@ -707,12 +893,12 @@ def run_install(game_dir, progress_fn, log_fn):
         if gui_rel in baks:
             gui_dst = os.path.join(data_dir, gui_rel)
             with open(baks[gui_rel], "rb") as f:
-                gui_raw = bytes(b ^ 0x28 for b in f.read())
+                gui_raw = f.read().translate(XOR28_TABLE)
             env_gui = UnityPy.load(gui_raw)
             gui_resized = patch_unity_env(env_gui, zf, manifest, tmp_nodes, log_fn, "gui.cy")
             gui_out = env_gui.file.save(packer="lz4")
             with open(gui_dst, "wb") as f:
-                f.write(bytes(b ^ 0x28 for b in gui_out))
+                f.write(gui_out.translate(XOR28_TABLE))
             log_fn(f"  Upraveno {len(gui_resized)} originálních fontů v gui.cy.")
         else:
             log_fn("  (gui.cy nenalezen – přeskočeno)")
@@ -759,9 +945,21 @@ def run_install(game_dir, progress_fn, log_fn):
         else:
             log_fn("  (sharedassets2.assets nenalezen – přeskočeno)")
 
-    lang_hint = "Cestina" if (meta_rel in baks and dll_rel not in baks) else "Čeština"
-    progress_fn(6, 5, 100, "Hotovo! Čeština s originálními fonty byla nainstalována ♥")
-    log_fn(f"\n✓ Instalace dokončena! Spusťte hru a zapněte: Settings → Language → {lang_hint} → Apply.")
+    ps_rel = os.path.join("StreamingAssets", "AssetBundles", "Windows", "poem_special.cy")
+    if ps_rel in baks and os.path.isfile(special_pack_path):
+        progress_fn(5, 5, 95, "Krok 5/5: Překládám obrázkové speciální básně, BSOD a závěrečné dopisy...")
+        log_fn("[5/5] Upravuji speciální básně a dopisy v poem_special.cy...")
+        patch_special_poems_bundle(baks[ps_rel], os.path.join(data_dir, ps_rel), special_pack_path, log_fn)
+    else:
+        log_fn("  (poem_special.cy nebo balíček básní nenalezen – přeskočeno)")
+
+    is_epic_il2cpp = meta_rel in baks and dll_rel not in baks
+    platform_str = "Epic Games / IL2CPP" if is_epic_il2cpp else "Steam / Mono"
+    write_installed_version_meta(data_dir, TRANSLATION_VERSION, APP_VERSION, platform_str)
+
+    lang_hint = "Cestina" if is_epic_il2cpp else "Čeština"
+    progress_fn(6, 5, 100, f"Hotovo! Čeština {TRANSLATION_VERSION} ({TRANSLATION_LABELS[TRANSLATION_VERSION]}) byla nainstalována ♥")
+    log_fn(f"\n✓ Instalace češtiny {TRANSLATION_VERSION} dokončena! Spusťte hru a zapněte: Settings → Language → {lang_hint} → Apply.")
 
 
 def run_uninstall(game_dir, progress_fn, log_fn):
@@ -787,6 +985,14 @@ def run_uninstall(game_dir, progress_fn, log_fn):
                         pass
             restored += 1
             log_fn(f"  Obnoven: {rel}")
+
+    # Remove installed version marker if present
+    vmeta_p = os.path.join(data_dir, VERSION_META_FILE)
+    if os.path.isfile(vmeta_p):
+        try:
+            os.remove(vmeta_p)
+        except OSError:
+            pass
 
     if restored == 0:
         progress_fn(0, 5, 0, "Nebyly nalezeny žádné zálohy k obnovení.")
@@ -1183,7 +1389,7 @@ class InstallerApp(tk.Tk):
 
         c.create_text(
             198, 530, anchor="w",
-            text="16 171 řádků • Příběh, básničky, minihra, Vedlejší příběhy, UI i e-maily • Originální české fonty • Záloha .bak",
+            text="16 171 řádků • Příběh, speciální básně, dopisy, BSOD, Vedlejší příběhy • České fonty • Záloha .bak",
             fill="#CFA6C6", font=("Segoe UI", 8),
         )
 
@@ -1279,39 +1485,68 @@ class InstallerApp(tk.Tk):
             ver_tag = "Epic Games / IL2CPP" if is_il2cpp else "Steam / Mono"
             st = detect_install_status(gdir)
             self._apply_step_flags(st["steps"])
+            inst_ver = st.get("version")
+            ver_desc = st.get("version_desc", "")
+            ver_cmp = st.get("version_cmp")
+            ver_full = f"{inst_ver} ({ver_desc})" if (inst_ver and ver_desc) else (inst_ver or "")
 
-            if st["installed"]:
+            if st["installed"] and ver_cmp == 0:
                 c.itemconfigure(
                     self.hint_id,
-                    text=f"✓ Čeština JE nainstalována ({ver_tag}) – všech 5/5 složek aktivních!",
+                    text=f"✓ Nainstalována čeština {ver_full} • {ver_tag} – aktuální verze (5/5)!",
                     fill="#55E8A4",
                 )
-                c.itemconfigure(self.status_id, text="✓ Čeština je nainstalována! (Texty, Jazyk, GUI, Fonty, Postavy)", fill="#55E8A4")
+                c.itemconfigure(self.status_id, text=f"✓ Čeština {ver_full} je nainstalována! (Texty, Jazyk, GUI, Fonty, Postavy)", fill="#55E8A4")
                 c.itemconfigure(self.pct_id, text="100%", fill="#55E8A4")
                 fill_w = self.prog_x2 - self.prog_x1 - 4
                 c.coords(self.prog_fill, self.prog_x1 + 2, 624, self.prog_x1 + 2 + fill_w, 632)
                 c.itemconfigure(self.prog_fill, fill="#4CE09C")
                 c.itemconfigure(self.inst_txt, text="♥  Přeinstalovat češtinu")
-            elif st["partial"]:
-                pct = int(round(100.0 * st["count"] / 5.0))
+            elif st["installed"] and ver_cmp == 1:
                 c.itemconfigure(
                     self.hint_id,
-                    text=f"! Částečná instalace češtiny ({ver_tag}, {st['count']}/5) – doporučujeme přeinstalovat.",
+                    text=f"✓ Nainstalována novější čeština {ver_full} ({ver_tag}) – 5/5 složek aktivních.",
+                    fill="#55E8A4",
+                )
+                c.itemconfigure(self.status_id, text=f"✓ Čeština {ver_full} (novější než {TRANSLATION_VERSION}) je nainstalována.", fill="#55E8A4")
+                c.itemconfigure(self.pct_id, text="100%", fill="#55E8A4")
+                fill_w = self.prog_x2 - self.prog_x1 - 4
+                c.coords(self.prog_fill, self.prog_x1 + 2, 624, self.prog_x1 + 2 + fill_w, 632)
+                c.itemconfigure(self.prog_fill, fill="#4CE09C")
+                c.itemconfigure(self.inst_txt, text="♥  Přeinstalovat češtinu")
+            elif st["installed"] and ver_cmp == -1:
+                c.itemconfigure(
+                    self.hint_id,
+                    text=f"↑ Nainstalována starší čeština {ver_full} – dostupná aktualizace na {TRANSLATION_VERSION}!",
                     fill="#FFD166",
                 )
-                c.itemconfigure(self.status_id, text=f"Částečně nainstalováno ({st['count']}/5 složek) – klikněte na Nainstalovat.", fill="#FFD166")
+                c.itemconfigure(self.status_id, text=f"Starší čeština {ver_full} – klikněte na Aktualizovat na {TRANSLATION_VERSION}.", fill="#FFD166")
+                c.itemconfigure(self.pct_id, text="100%", fill="#FFD166")
+                fill_w = self.prog_x2 - self.prog_x1 - 4
+                c.coords(self.prog_fill, self.prog_x1 + 2, 624, self.prog_x1 + 2 + fill_w, 632)
+                c.itemconfigure(self.prog_fill, fill="#FFD166")
+                c.itemconfigure(self.inst_txt, text=f"♥  Aktualizovat na {TRANSLATION_VERSION}")
+            elif st["partial"]:
+                pct = int(round(100.0 * st["count"] / 5.0))
+                v_info = f"starší čeština {ver_full}, " if ver_full else ""
+                c.itemconfigure(
+                    self.hint_id,
+                    text=f"↑ Nainstalována {v_info}{st['count']}/5 ({ver_tag}) – aktualizujte na {TRANSLATION_VERSION}!",
+                    fill="#FFD166",
+                )
+                c.itemconfigure(self.status_id, text=f"Starší / částečná instalace ({ver_full or '?'}, {st['count']}/5) – aktualizujte na {TRANSLATION_VERSION}.", fill="#FFD166")
                 c.itemconfigure(self.pct_id, text=f"{pct}%", fill="#FFD166")
                 fill_w = int((self.prog_x2 - self.prog_x1 - 4) * pct / 100.0)
                 c.coords(self.prog_fill, self.prog_x1 + 2, 624, self.prog_x1 + 2 + fill_w, 632)
                 c.itemconfigure(self.prog_fill, fill="#FFD166")
-                c.itemconfigure(self.inst_txt, text="♥  Nainstalovat češtinu")
+                c.itemconfigure(self.inst_txt, text=f"♥  Aktualizovat na {TRANSLATION_VERSION}")
             else:
                 c.itemconfigure(
                     self.hint_id,
                     text=f"✓ Hra nalezena ({ver_tag}) – čeština zatím není nainstalována.",
                     fill="#7CE6AD",
                 )
-                c.itemconfigure(self.status_id, text="Čeština není nainstalována. Připraveno k instalaci.", fill="#FFF0F7")
+                c.itemconfigure(self.status_id, text=f"Čeština není nainstalována. Připraveno k instalaci {TRANSLATION_VERSION}.", fill="#FFF0F7")
                 c.itemconfigure(self.pct_id, text="0%", fill="#FF6EA6")
                 c.coords(self.prog_fill, self.prog_x1 + 2, 624, self.prog_x1 + 2, 632)
                 c.itemconfigure(self.prog_fill, fill="#EC246B")

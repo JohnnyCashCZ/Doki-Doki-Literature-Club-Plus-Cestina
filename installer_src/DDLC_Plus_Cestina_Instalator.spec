@@ -12,11 +12,16 @@ a = Analysis(
     datas=[
         (r"E:\AI agenti\DDLC preklad\installer_src\data\czech_sdf_pack.zip", "data"),
         (r"E:\AI agenti\DDLC preklad\installer_src\data\ddlc_cs_keymap.json.gz", "data"),
+        (r"E:\AI agenti\DDLC preklad\installer_src\data\special_poems_pack.zip", "data"),
         (r"E:\AI agenti\DDLC preklad\installer_src\media", "media"),
     ] + unitypy_datas,
     hiddenimports=[
+        "lz4.block",
         "UnityPy",
         "UnityPy.helpers.TypeTreeNode",
+        "UnityPy.helpers.CompressionHelper",
+        "UnityPy.enums",
+        "UnityPy.streams",
         "UnityPy.classes",
         "PIL._tkinter_finder",
     ],
